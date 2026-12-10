@@ -1,5 +1,9 @@
 /* Contact form: posts to /api/contact (email + Telegram). Self-contained; follows the site language. */
 (() => {
+  // The static copy on GitHub Pages has no backend: the form and the ticket demo live on the home server (Tailscale Funnel).
+  const HOME = 'shyshka.tail9c90fe.ts.net';
+  const onPages = location.hostname.endsWith('.github.io');
+  const API = onPages ? `https://${HOME}` : '';
   const T = {
     en: { name: 'Your name', email: 'Your email', company: 'Company (optional)', message: 'Your message', send: 'Send message',
           sending: 'Sending…', ok: 'Thank you! Your message has been sent.', rate: 'Too many messages, please try again later.',
@@ -41,7 +45,7 @@
     const d = t();
     btn.disabled = true; btn.textContent = d.sending; status.textContent = '';
     try {
-      const r = await fetch('/api/contact', {
+      const r = await fetch(API + '/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
@@ -56,7 +60,10 @@
   const demo = document.getElementById('ticketDemoLink');
   if (demo) {
     // behind Tailscale Funnel the demo is published on 8443 (Funnel allows only 443, 8443, 10000)
-    const port = location.hostname.endsWith('.ts.net') ? 8443 : 8081;
-    demo.href = `${location.protocol}//${location.hostname}:${port}/`;
+    if (onPages) demo.href = `https://${HOME}:8443/`;
+    else {
+      const port = location.hostname.endsWith('.ts.net') ? 8443 : 8081;
+      demo.href = `${location.protocol}//${location.hostname}:${port}/`;
+    }
   }
 })();

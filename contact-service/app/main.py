@@ -9,6 +9,7 @@ from email.message import EmailMessage
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 
 log = logging.getLogger("contact")
@@ -29,6 +30,10 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 MAIL_TO = os.getenv("MAIL_TO", SMTP_USER)
 
 app = FastAPI(title="Contact service", docs_url=None, redoc_url=None)
+# The static site on GitHub Pages calls this service from another origin; allow only the listed ones.
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "https://shyshkovsky.github.io").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["POST", "OPTIONS"],
+                   allow_headers=["Content-Type"], max_age=600)
 _hits: dict[str, deque] = defaultdict(deque)
 
 
