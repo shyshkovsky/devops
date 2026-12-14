@@ -29,3 +29,7 @@ powershell -ExecutionPolicy Bypass -File .\homelab\autostart.ps1
 
 Registers JobWatch tasks (server at boot, collection twice a day, Djinni every 30 min), sets AdGuard/Grafana/Jellyfin/Tailscale services to Automatic with restart-on-failure, and prints a report.
 The PC itself powering on after a power cut is a BIOS setting ("After Power Loss / AC Power Recovery = Power On"), see below.
+
+## Hub page (one page with all services and live status)
+
+Copy `homelab/hub/hub.html` to `E:\jobwatch\site\hub.html`; it is then served by JobWatch at `http://<tailscale-ip>:8080/hub.html`.
