@@ -1,7 +1,7 @@
 /* Contact form: posts to /api/contact (email + Telegram). Self-contained; follows the site language. */
 (() => {
   // The static copy on GitHub Pages has no backend: the form and the ticket demo live on the home server (Tailscale Funnel).
-  const HOME = 'shyshka.tail9c90fe.ts.net';
+  const HOME = 'shyshka.tailb68320.ts.net';
   const onPages = location.hostname.endsWith('.github.io');
   const API = onPages ? `https://${HOME}` : '';
   const T = {
