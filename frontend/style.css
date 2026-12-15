@@ -902,3 +902,13 @@ section { padding: 110px 48px; }
 .contact-submit:hover:not(:disabled) { transform: translateY(-3px); }
 .contact-submit:disabled { opacity: .6; cursor: wait; }
 .contact-form-status { min-height: 1.4em; font-size: 14px; color: var(--gray3); margin: 4px 0 0; }
+
+/* ── Experience ───────────────────────────────── */
+.exp-list { display: flex; flex-direction: column; margin-top: 2rem; }
+.exp-item { display: grid; grid-template-columns: 15rem 1fr; gap: 2rem; padding: 1.6rem 0; border-top: 1px solid var(--gray2); }
+.exp-meta { display: flex; flex-direction: column; gap: .35rem; font-family: var(--font-mono); font-size: .8rem; color: rgba(242,237,228,.55); }
+.exp-dates { color: var(--accent2); }
+.exp-body h3 { font-family: var(--font-body); font-size: 1.15rem; margin-bottom: .5rem; color: var(--white); }
+.exp-body p { color: rgba(242,237,228,.7); line-height: 1.6; max-width: 46rem; }
+.exp-sub { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gray3); margin-top: 3.5rem; }
+@media (max-width: 768px) { .exp-item { grid-template-columns: 1fr; gap: .6rem; } }
