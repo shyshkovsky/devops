@@ -589,6 +589,7 @@ section { padding: 110px 48px; }
   top: 0; left: 0; right: 0;
   height: 2px;
   background: var(--gray2);
+  pointer-events: none;
   transition: background .25s;
 }
 
@@ -597,6 +598,7 @@ section { padding: 110px 48px; }
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 50% 0%, rgba(255,61,0,0.04), transparent 60%);
+  pointer-events: none;
   opacity: 0;
   transition: opacity .3s;
 }
@@ -912,3 +914,7 @@ section { padding: 110px 48px; }
 .exp-body p { color: rgba(242,237,228,.7); line-height: 1.6; max-width: 46rem; }
 .exp-sub { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gray3); margin-top: 3.5rem; }
 @media (max-width: 768px) { .exp-item { grid-template-columns: 1fr; gap: .6rem; } }
+
+/* decorative pseudo-elements must never swallow clicks; links sit above them */
+*::before, *::after { pointer-events: none; }
+.project-card a, .project-links a { position: relative; z-index: 2; }
