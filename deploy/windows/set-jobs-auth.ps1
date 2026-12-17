@@ -34,8 +34,12 @@ handle_path /jobs/* {
 }
 "@ | Set-Content $file -Encoding ASCII
 
+# Caddy logs to stderr; under 'Stop' PowerShell 5.1 turns that into an error, so relax it for this one call
+$prevEap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
 & $caddy validate --config (Join-Path $here 'Caddyfile.funnel') --adapter caddyfile 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { Remove-Item $file -Force; throw 'Caddy rejected the config, nothing was changed.' }
+$validateExit = $LASTEXITCODE
+$ErrorActionPreference = $prevEap
+if ($validateExit -ne 0) { Remove-Item $file -Force; throw 'Caddy rejected the config, nothing was changed.' }
 
 Write-Host 'Restarting the stack so Caddy loads the new config...'
 Stop-ScheduledTask Portfolio-Stack -ErrorAction SilentlyContinue
