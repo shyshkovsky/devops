@@ -44,7 +44,16 @@ foreach ($s in 'Tailscale','AdGuardHome','Grafana','JellyfinServer','windows_exp
 foreach ($p in 8000,8002,8003,8088,8089,8080) {
   if (-not (Get-NetTCPConnection -State Listen -LocalPort $p)) { $problems["port$p"] = "Nothing listens on port $p (portfolio/demo/JobWatch is down)" }
 }
-$fs = (& "$env:ProgramFiles\Tailscale\tailscale.exe" funnel status 2>&1) -join ' '
+$tsExe = "$env:ProgramFiles\Tailscale\tailscale.exe"
+$fs = (& $tsExe funnel status 2>&1) -join ' '
+if ($fs -notmatch 'Funnel on') {
+  # Funnel config can disappear after a Tailscale re-login or update: put it back, then check again
+  & $tsExe funnel --bg 8088 2>&1 | Out-Null
+  & $tsExe funnel --bg --https=8443 8089 2>&1 | Out-Null
+  Start-Sleep 5
+  $fs = (& $tsExe funnel status 2>&1) -join ' '
+  if ($fs -match 'Funnel on') { Send 'Mini PC: Funnel was off, I switched it back on.' | Out-Null }
+}
 if ($fs -notmatch 'Funnel on') { $problems['funnel'] = "Tailscale Funnel is OFF, the public site is not reachable" }
 
 $state = @{}
