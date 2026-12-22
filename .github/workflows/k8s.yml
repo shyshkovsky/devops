@@ -1,0 +1,85 @@
+name: Kubernetes + Terraform
+
+on:
+  pull_request:
+    paths: &paths
+      - "k8s/**"
+      - "terraform/**"
+      - "scripts/**"
+      - "nginx/**"
+      - "frontend/**"
+      - "backend/**"
+      - "contact-service/**"
+      - "ticket-demo/**"
+      - ".github/workflows/k8s.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: validate (terraform + manifests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff terraform
+
+      - name: terraform validate
+        run: |
+          for dir in terraform/cluster terraform/github; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+
+      - name: Kubernetes manifests against the API schema
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          kubectl kustomize k8s/overlays/kind | ./kubeconform -strict -summary -kubernetes-version 1.31.0
+
+  e2e:
+    name: e2e (kind cluster created by Terraform)
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Build images
+        run: |
+          docker build -t devops-demo-backend:ci ./backend
+          docker build -t devops-demo-contact:ci ./contact-service
+          docker build -t devops-demo-tickets:ci ./ticket-demo
+          docker build -f nginx/Dockerfile -t devops-demo-web:ci .
+
+      - name: terraform apply (cluster, namespace, secret, workloads)
+        working-directory: terraform/cluster
+        run: |
+          terraform init -input=false
+          terraform apply -auto-approve -input=false
+
+      - name: Smoke test
+        run: scripts/k8s-smoke.sh
+
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl -n portfolio get all -o wide || true
+          kubectl -n portfolio describe pods || true
+          for d in backend contact tickets web; do echo "--- $d"; kubectl -n portfolio logs deploy/$d --tail=50 || true; done
+
+      - name: terraform destroy
+        if: always()
+        working-directory: terraform/cluster
+        run: terraform destroy -auto-approve -input=false

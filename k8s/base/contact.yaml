@@ -1,0 +1,61 @@
+# Contact form service (email + Telegram). Real credentials live in the contact-secrets Secret,
+# which Terraform creates from sensitive variables; without them the service still starts and /health works.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contact
+  labels: {app: contact, app.kubernetes.io/part-of: portfolio}
+spec:
+  replicas: 1   # the rate limiter is in memory, so more replicas would multiply the limit
+  selector:
+    matchLabels: {app: contact}
+  template:
+    metadata:
+      labels: {app: contact, app.kubernetes.io/part-of: portfolio}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: contact
+          image: devops-demo-contact
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: TRUST_PROXY, value: "1"}
+          envFrom:
+            - secretRef:
+                name: contact-secrets
+                optional: true
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contact
+  labels: {app: contact}
+spec:
+  selector: {app: contact}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
