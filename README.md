@@ -31,6 +31,36 @@ Browser
   └── Nginx :8081 ──> helpdesk ticket demo (FastAPI + SQLite)
 ```
 
+## Kubernetes and Terraform
+
+The same stack also runs on Kubernetes. Everything is checked on every pull request in GitHub Actions, at no cost:
+
+```text
+terraform/cluster   kind cluster + namespace + Secret, then applies the manifests (Terraform)
+k8s/base            Deployments, Services, probes, resource limits, non-root and read-only containers, NetworkPolicies
+k8s/overlays/kind   image tags and NodePorts for the local / CI cluster (Kustomize)
+terraform/github    repository settings and branch protection as code
+scripts/k8s-smoke.sh   end-to-end checks against the running cluster
+```
+
+Run it yourself (Docker, Terraform, kind and kubectl installed):
+
+```bash
+docker build -t devops-demo-backend:ci ./backend
+docker build -t devops-demo-contact:ci ./contact-service
+docker build -t devops-demo-tickets:ci ./ticket-demo
+docker build -f nginx/Dockerfile -t devops-demo-web:ci .
+
+terraform -chdir=terraform/cluster init
+terraform -chdir=terraform/cluster apply
+./scripts/k8s-smoke.sh        # site on :8080, ticket demo on :8081
+terraform -chdir=terraform/cluster destroy
+```
+
+The CI workflow `Kubernetes + Terraform` does exactly this on a fresh runner: `terraform fmt` and `validate`, schema validation of the manifests with kubeconform, then an end-to-end run that creates the cluster with Terraform, deploys the stack, runs the smoke test and destroys everything.
+
+The public site itself runs on a home server (Caddy + Tailscale Funnel) with a static copy on GitHub Pages; see `homelab/` and `deploy/windows/`.
+
 ## Run locally
 
 Requirements: Docker and Docker Compose.
