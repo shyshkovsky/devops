@@ -1,6 +1,6 @@
 # Makes everything come back by itself after a reboot / power cut (no login needed):
 #   - JobWatch dashboard server (serve.py)           -> task JobWatch-Serve   (at boot, restarts if it dies)
-#   - JobWatch full collection (both profiles)       -> task JobWatch-Full    (twice a day)
+#   - JobWatch full collection (3 profiles)          -> task JobWatch-Full    (twice a day)
 #   - JobWatch quick Djinni check (both profiles)    -> task JobWatch-Djinni  (every 30 min)
 #   - Windows services (AdGuard, Grafana, Jellyfin, exporter, Tailscale) -> Automatic + restart on failure
 # Run in PowerShell as Administrator:
@@ -57,7 +57,8 @@ function Run-Action($args2, $log) {
 }
 $full = @(
   (Run-Action ''        'jobwatch.log'),
-  (Run-Action 'partner' 'jobwatch_partner.log')
+  (Run-Action 'partner' 'jobwatch_partner.log'),
+  (Run-Action 'drive'   'jobwatch_drive.log')
 )
 $rset = New-ScheduledTaskSettingsSet @common -MultipleInstances IgnoreNew
 $t1 = New-ScheduledTaskTrigger -Daily -At '07:30'
