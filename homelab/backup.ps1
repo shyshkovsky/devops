@@ -104,7 +104,7 @@ if ($Verify) {
   # Restore the newest staging snapshot (database copies, system state) into a temp folder and open every database
   $tmp = Join-Path $base 'restore-test'
   if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-  & $restic restore latest --tag homelab-staging --target $tmp 2>&1 | Out-Null
+  & $restic restore latest --tag homelab-staging --target $tmp 2>&1 | ForEach-Object { Write-Host "  $_" }
   $dbs = Get-ChildItem $tmp -Recurse -File -Filter '*.db' -ErrorAction SilentlyContinue
   $all = Get-ChildItem $tmp -Recurse -File -ErrorAction SilentlyContinue
   if (-not $all) { Write-Host 'VERIFY FAILED: nothing was restored' -ForegroundColor Red; exit 1 }
