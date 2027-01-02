@@ -15,3 +15,5 @@ contact-service/.env
 deploy/windows/funnel.mode
 
 deploy/windows/jobs-auth*.caddy
+deploy/windows/run-tailnet-tls.ps1
+deploy/windows/data-tailnet/
