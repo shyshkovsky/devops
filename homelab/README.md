@@ -33,3 +33,18 @@ The PC itself powering on after a power cut is a BIOS setting ("After Power Loss
 ## Hub page (one page with all services and live status)
 
 Copy `homelab/hub/hub.html` to `E:\jobwatch\site\hub.html`; it is then served by JobWatch at `http://<tailscale-ip>:8080/hub.html`.
+
+## Backup (restic, encrypted, daily) and HTTPS certificates
+
+Details and restore steps: [BACKUP.md](BACKUP.md).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File homelab\backup.ps1 -Init      # once: password + repository on I:\backup\restic
+powershell -ExecutionPolicy Bypass -File homelab\backup.ps1 -Install   # daily task, Telegram alert on failure
+powershell -ExecutionPolicy Bypass -File homelab\certs.ps1 -Install    # HTTPS for internal services
+```
+
+`certs.ps1` gets a real Let's Encrypt certificate through `tailscale cert` (enable "HTTPS Certificates" on the DNS page of the
+Tailscale admin console first) and runs a second Caddy (`deploy/windows/Caddyfile.tailnet`) that listens only on the
+Tailscale IP: hub `:8444`, Grafana `:3443`, AdGuard `:3444`, Jellyfin `:8097`, Beszel `:8091`. The certificate is renewed
+weekly (task `Homelab-CertRenew`). The public site keeps its Funnel certificate (managed by Tailscale).

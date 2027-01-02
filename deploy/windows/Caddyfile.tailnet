@@ -1,0 +1,49 @@
+# HTTPS for the internal services, reachable ONLY through Tailscale (listeners are bound to the tailnet IP).
+# Runs as its own Caddy process (task Homelab-TailnetTLS), so a problem here can never take the public site down.
+# The certificate is a real Let's Encrypt certificate for <machine>.<tailnet>.ts.net, issued by `tailscale cert`
+# (homelab\certs.ps1) and renewed automatically. Values come from the environment set by certs.ps1:
+#   TS_HOST (e.g. shyshka.tailb68320.ts.net), TS_IP (the Tailscale IPv4), CERT_DIR
+{
+	auto_https off
+	admin off
+}
+
+(tailnet-tls) {
+	tls {$CERT_DIR}/tailnet.crt {$CERT_DIR}/tailnet.key
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# Hub + JobWatch (plain HTTP on :8080 stays for older bookmarks)
+https://{$TS_HOST}:8444 {
+	bind {$TS_IP}
+	import tailnet-tls
+	reverse_proxy 127.0.0.1:8080
+}
+
+# Grafana
+https://{$TS_HOST}:3443 {
+	bind {$TS_IP}
+	import tailnet-tls
+	reverse_proxy 127.0.0.1:3000
+}
+
+# AdGuard Home dashboard
+https://{$TS_HOST}:3444 {
+	bind {$TS_IP}
+	import tailnet-tls
+	reverse_proxy 127.0.0.1:3001
+}
+
+# Jellyfin
+https://{$TS_HOST}:8097 {
+	bind {$TS_IP}
+	import tailnet-tls
+	reverse_proxy 127.0.0.1:8096
+}
+
+# Beszel (hub listens on loopback only inside WSL2 -> published on 127.0.0.1:8090)
+https://{$TS_HOST}:8091 {
+	bind {$TS_IP}
+	import tailnet-tls
+	reverse_proxy 127.0.0.1:8090
+}
