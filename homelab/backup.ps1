@@ -105,8 +105,8 @@ if ($Verify) {
   $tmp = Join-Path $base 'restore-test'
   if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
   & $restic restore latest --tag homelab-staging --target $tmp 2>&1 | ForEach-Object { Write-Host "  $_" }
-  $dbs = Get-ChildItem $tmp -Recurse -File -Filter '*.db' -ErrorAction SilentlyContinue
-  $all = Get-ChildItem $tmp -Recurse -File -ErrorAction SilentlyContinue
+  $dbs = Get-ChildItem $tmp -Recurse -Force -File -Filter '*.db' -ErrorAction SilentlyContinue
+  $all = Get-ChildItem $tmp -Recurse -Force -File -ErrorAction SilentlyContinue
   if (-not $all) { Write-Host 'VERIFY FAILED: nothing was restored' -ForegroundColor Red; exit 1 }
   $bad = 0
   $py = 'E:\jobwatch\.venv\Scripts\python.exe'
