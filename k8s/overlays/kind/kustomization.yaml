@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Local / CI cluster created by Terraform (terraform/cluster): images are loaded into kind
+# under the ":ci" tag, and the web Service is exposed on fixed NodePorts that kind maps to the host.
+resources:
+  - ../../base
+images:
+  - {name: devops-demo-backend, newTag: ci}
+  - {name: devops-demo-contact, newTag: ci}
+  - {name: devops-demo-tickets, newTag: ci}
+  - {name: devops-demo-web, newTag: ci}
+patches:
+  - target: {kind: Service, name: web}
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: web
+      spec:
+        type: NodePort
+        ports:
+          - {name: http, port: 80, nodePort: 30080}
+          - {name: tickets, port: 8081, nodePort: 30081}

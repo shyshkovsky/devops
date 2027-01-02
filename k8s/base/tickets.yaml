@@ -1,0 +1,64 @@
+# Helpdesk ticket system demo (FastAPI + SQLite). One replica, data in an emptyDir:
+# the demo resets itself every 24 hours anyway, so no PersistentVolume is needed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tickets
+  labels: {app: tickets, app.kubernetes.io/part-of: portfolio}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: tickets}
+  template:
+    metadata:
+      labels: {app: tickets, app.kubernetes.io/part-of: portfolio}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tickets
+          image: devops-demo-tickets
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: TRUST_PROXY, value: "1"}
+            - {name: DB_PATH, value: /data/tickets.db}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tickets
+  labels: {app: tickets}
+spec:
+  selector: {app: tickets}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
